@@ -47,7 +47,7 @@ export const baseOptions: BaseLayoutProps = {
     },
     {
       text: "Changelog",
-      url: "/changelog/v0.0.6",
+      url: "/changelog/v0.0.7",
     }
   ],
 };

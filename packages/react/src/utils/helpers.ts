@@ -38,12 +38,12 @@ export function calculateBuffered(state: PlayerSnapshot | null): number {
     }
     return 100; // Force 100% buffer fill for non-DVR live streams
   }
-  
+
   if (!state.duration) return 0;
-  
+
   const currentTime = state.currentTime;
   let activeBufferEnd = currentTime;
-  
+
   // Find the continuous buffered chunk that contains the current playhead
   for (const range of state.buffered) {
     if (currentTime >= range.start - 0.2 && currentTime <= range.end + 0.2) {
@@ -51,7 +51,7 @@ export function calculateBuffered(state: PlayerSnapshot | null): number {
       break;
     }
   }
-  
+
   return Math.min((activeBufferEnd / state.duration) * 100, 100);
 }
 
@@ -71,13 +71,15 @@ export function determinePlayerType(
 ): PlayerEngineType {
   const url = (src || "").trim();
 
-  // 1. Prioritize explicit YouTube URLs or 11-char Video IDs
+  // 1. Prioritize explicit HLS (.m3u8) URLs
+  const lower = url.toLowerCase().split(/[?#]/)[0]!;
+  if (lower.endsWith(".m3u8")) return "hls";
+
+  // 2. Prioritize explicit YouTube URLs or 11-char Video IDs
   const isYt = isYoutubeUrl(url) || /^[a-zA-Z0-9_-]{11}$/.test(url);
   if (isYt) return "youtube";
 
-  // 2. Prioritize explicit HLS (.m3u8) URLs
-  const lower = url.toLowerCase().split(/[?#]/)[0]!;
-  if (lower.endsWith(".m3u8")) return "hls";
+
 
   // 3. MP4-class progressive sources (.mp4, .m4v, .webm, .ogv, .ogg,
   //    data: URIs, blob: URLs) → "mp4"

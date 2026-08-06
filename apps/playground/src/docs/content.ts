@@ -1,6 +1,6 @@
 // ─── Version & Types ──────────────────────────────────────────────────────────
 
-export const DOCS_VERSION = "0.0.6";
+export const DOCS_VERSION = "0.0.7";
 
 export type DocBlock =
   | { type: "text"; text: string }

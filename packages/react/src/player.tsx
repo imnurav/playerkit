@@ -1,4 +1,4 @@
-import { type PlayerControls } from "@playerkit/core";
+import { type PlayerControls, logger } from "@playerkit/core";
 import { determinePlayerType } from "./utils/helpers";
 import { YoutubePlayer } from "./youtube-player";
 import type { PlayerProps } from "./types";
@@ -15,10 +15,12 @@ import { forwardRef } from "react";
  */
 export const Player = forwardRef<PlayerControls, PlayerProps>(
   function Player(props, ref) {
-    const { src, type } = props;
+    const { src, type, logLevel } = props;
+
+    if (logLevel) logger.setLevel(logLevel);
 
     const playerType = determinePlayerType(src, type);
-
+    logger.info("[Player] Determined player type:", playerType);
     if (playerType === "youtube") {
       return <YoutubePlayer ref={ref} {...props} />;
     }

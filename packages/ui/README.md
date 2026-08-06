@@ -6,11 +6,10 @@ It ships with modern default styles, responsive layouts, SVG icons, and a CSS va
 
 ---
 
-## What's New in v0.0.6
+## What's New in v0.0.7
 
-- **✨ Hover Timestamp Tooltip** — The progress bar now supports a fully interactive hover tooltip displaying the target timestamp accurately synchronized with the mouse cursor.
-- **✨ Enhanced Buffering UI** — Reverted the discontinuous chunked buffer UI to the standard continuous tracking bar extending up to the end of the active chunk.
-- **✨ Visual Reliability** — Added strict `min-width` to the buffering track to ensure visibility on extremly long video durations. Resolved glassmorphism (`backdrop-blur`) conflicts on the standalone player UI and patched a focus-glitch where the volume slider stayed open after controls hid.
+- **✨ Engine Auto-Detection & Stability** — Refined `determinePlayerType` for accurate format selection across HLS, YouTube, and MP4 streams.
+- **✨ Clean Production Build** — Cleaned up internal debug console logs for optimal production performance.
 ---
 
 This package gives you the visual controls for a video player. It's designed to work with `@playerkit/core` (the video engine) and is automatically included when you install `@playerkit/react`.
