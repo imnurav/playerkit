@@ -1,0 +1,28 @@
+---
+title: v0.0.7
+description: Engine detection refinements for HLS streams, YouTube videos, and live playback.
+---
+
+# v0.0.7 Release Notes
+
+*Released: August 6, 2026*
+
+Version `0.0.7` includes engine detection refinements, token fetching adjustments, and performance enhancements across HLS, YouTube, and MP4 engine routing.
+
+---
+
+### Key Changes
+
+* **Player Routing Refinements** — Improved player engine auto-detection logic (`determinePlayerType`) for seamless URL parsing and format resolution.
+* **Token Fetching Controls** — Optimized signed token fetcher and refresher callbacks to skip unnecessary requests on non-authenticated media.
+* **Clean Production Logging** — Cleaned up internal debug logs and console statements across `@playerkit/react` for production stability.
+
+---
+
+## Migration Guide
+
+No breaking changes. Run:
+
+```bash
+npm install @playerkit/react@latest @playerkit/core@latest @playerkit/ui@latest
+```

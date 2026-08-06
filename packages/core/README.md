@@ -6,14 +6,13 @@ This package handles video playback, quality switching, live streams, authentica
 
 ---
 
-## What's New in v0.0.6
+## What's New in v0.0.7
 
-Version `0.0.6` delivers major engine-level buffering stability and logic improvements.
+Version `0.0.7` includes engine detection refinements, token fetching adjustments, and performance enhancements across HLS, YouTube, and MP4 engine routing.
 
-- **✅ Buffering Logic Revamp:** The core `StateSynchronizer` for HLS, MP4, and YouTube engines now implements a smart debounce over `waiting` and `seeking` events. The loading spinner intelligently suppresses itself while the user is actively scrubbing the timeline, completely eliminating visual stutter.
-- **✅ Continuous Buffer Tracking:** The core `calculateBuffered` utility has been upgraded with advanced math to map and expose a single, continuous buffer track ending at the active chunk containing the playhead, mirroring YouTube's exact behavior.
-- **✅ HLS Pause Buffering Upgrade:** HLS.js configuration tuned to buffer up to 60 seconds (and 60MB) ahead instead of the restrictive 15 seconds, creating a far better VOD pause-and-resume experience.
-- **✅ Exponential Seek Bug Fixed:** Seeking repeatedly via core player engine `seekRelative` API no longer calculates incorrect exponential time jumps.
+- **✅ Engine Auto-Detection:** Refined `determinePlayerType` for accurate format selection across HLS, YouTube, and MP4 streams.
+- **✅ Clean Production Build:** Cleaned up internal debug console logs for optimal production performance.
+- **✅ Token Auth Adjustments:** Fine-tuned token fetching logic to prevent redundant calls on open streams.
 ---
 
 ```bash

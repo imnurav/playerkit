@@ -14,7 +14,7 @@ export default async function Page(props: {
   const params = await props.params;
   
   if (!params.slug || params.slug.length === 0) {
-    redirect('/changelog/v0.0.6');
+    redirect('/changelog/v0.0.7');
   }
 
   const page = source.getPage(params.slug);

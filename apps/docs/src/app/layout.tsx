@@ -55,7 +55,7 @@ export default function RootLayout({
             ['UI', '/docs/ui/overview'],
             ['Guides', '/docs/guides/token-auth'],
             ['Reference', '/docs/reference/props'],
-            ['Changelog', '/changelog/v0.0.6'],
+            ['Changelog', '/changelog/v0.0.7'],
           ]
         }}>
           {children}
