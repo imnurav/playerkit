@@ -1,5 +1,6 @@
 import { buildKgsTokenFetcher, buildKgsTokenRefresher } from "../lib/kgsAuth";
 import { getMergedQueryParams, stripQuotes } from "../lib/queryParams";
+import defaultPoster from "../assets/playerkit-poster.svg?no-inline";
 import type { PlayerObjectFit } from "@playerkit/react";
 import type { PlayerControls } from "@playerkit/react";
 import { useEffect, useMemo } from "react";
@@ -152,7 +153,7 @@ export function StandalonePlayer() {
       }
       disableDevOptions={config.disableDevOptions}
       debugTouchZones={config.debugTouchZones}
-      poster={config.poster || undefined}
+      poster={config.poster.trim() || defaultPoster}
       customization={config.customization}
       themeOverrides={themeOverrides}
       style={{ width: "100%", height: "100%" }}
