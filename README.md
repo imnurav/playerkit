@@ -1,26 +1,13 @@
 # PlayerKit
 
-[![npm version](https://img.shields.io/badge/version-0.0.5-blue)](https://github.com/imnurav/playerkit/blob/main/CHANGELOG.md)
-[![license](https://img.shields.io/badge/license-MIT-green)](https://github.com/imnurav/playerkit/blob/main/LICENSE)
+[Documentation](https://imnurav.github.io/playerkit/) · [Release notes](./apps/docs/content/changelog) · [Development](#development)
 
-> **Current version: `0.0.5`** — [What's new in 0.0.5? →](./CHANGELOG.md#005--2026-07-08)
+PlayerKit plays HLS streams, YouTube videos, and progressive video files. Use the React player with built-in controls, build your own interface with hooks, or use the playback engines directly without React.
 
-A modular, production-grade video player. It supports HLS streams, YouTube videos, and progressive MP4 playback with full UI and security feature parity. It ships as three packages that work together — a headless playback engine, a polished React integration layer, and a fully-customizable UI component library.
+## What's new in [v0.0.7](./apps/docs/content/changelog/v0.0.7.mdx)
 
----
-
-## What's New in v0.0.5
-
-Version `0.0.5` introduces major improvements to **HLS startup performance** and **Secure Token Architecture**, alongside UI polish.
-
-- **✅ Added: `tokenRefresher` API** — The secure token architecture was upgraded to separate initial fetching (`tokenFetcher`) from background polling (`tokenRefresher`), perfectly aligning with enterprise CDN token implementations (like Akamai).
-- **⚡ HLS Startup Optimizations** — `maxBufferLength` was reduced to 15s for faster first-frame rendering, and `maxMaxBufferLength` was increased to 120s to provide a massive safety net on fast connections without hogging RAM. `abrEwmaDefaultEstimate` was increased to 1 Mbps to ensure better first-segment quality.
-- **✨ Smooth Progress Bar** — The buffered progress bar now utilizes a CSS transition (`0.4s ease-out`) to grow smoothly between segment downloads instead of jumping discretely.
-- **✅ Added: `PlayerControls` Export** — The `PlayerControls` type is now exported directly from `@playerkit/react`.
-
-For the full detailed breakdown, see the [CHANGELOG](./CHANGELOG.md).
-
----
+- **Source detection** now takes priority over the `type` prop. Use `type` for sources without a recognizable format.
+- **Logging** is off by default. Set `logLevel="info"` on `<Player>` to see which engine it selects. The logger is shared across player instances.
 
 ## 📦 Packages
 
@@ -34,23 +21,23 @@ For the full detailed breakdown, see the [CHANGELOG](./CHANGELOG.md).
 
 ## Installation
 
-Install all three packages together:
+For a React app with React and React DOM 18 or newer, choose one command. The React package includes Core and UI as dependencies.
 
 ```bash
 # npm
-npm install @playerkit/react@0.0.5 @playerkit/ui@0.0.5 @playerkit/core@0.0.5
+npm install @playerkit/react
 
 # yarn
-yarn add @playerkit/react@0.0.5 @playerkit/ui@0.0.5 @playerkit/core@0.0.5
+yarn add @playerkit/react
 
 # pnpm
-pnpm add @playerkit/react@0.0.5 @playerkit/ui@0.0.5 @playerkit/core@0.0.5
+pnpm add @playerkit/react
 
 # bun
-bun add @playerkit/react@0.0.5 @playerkit/ui@0.0.5 @playerkit/core@0.0.5
+bun add @playerkit/react
 ```
 
-> **Peer dependencies** — React 18 or 19 must already be installed.
+If you import directly from `@playerkit/core` or `@playerkit/ui`, add that package as a direct dependency too.
 
 ---
 
@@ -73,35 +60,26 @@ function App() {
 }
 ```
 
-### Force a specific format with `type`
+### How the player selects an engine
 
-The `<Player>` orchestrator auto-detects the media type from the `src` URL. Pass `type` to skip detection entirely:
+`<Player>` checks the source in this order.
+
+1. A path ending in `.m3u8` selects HLS, even with a query string or fragment.
+2. A YouTube URL or an 11-character YouTube video ID selects YouTube.
+3. A progressive file (`.mp4`, `.m4v`, `.webm`, `.ogv`, or `.ogg`), `blob:` URL, or `data:` URI selects the MP4 engine.
+4. For other sources, the player uses `type` if supplied and defaults to HLS.
+
+For example, an endpoint that returns an MP4 file may have no file extension.
 
 ```tsx
 import { Player } from "@playerkit/react";
 
-// Always treat src as an HLS stream
-<Player src="https://example.com/stream.m3u8" type="hls" />
-
-// Always treat src as a YouTube video
-<Player src="dQw4w9WgXcQ" type="youtube" />
-
-// Always treat src as a progressive MP4 video
-<Player src="https://example.com/video.mp4" type="mp4" />
+<Player src="https://example.com/media/42" type="mp4" />;
 ```
 
-### Specialized Players
+### Specialized players
 
-If you want to enforce a specific format and optimize code-splitting, you can import specialized player components directly:
-
-```tsx
-// 1. HLS Player (bundles only HLS engine & HLS CSS)
-import { HlsPlayer } from "@playerkit/react";
-// 2. YouTube Player (bundles only YouTube iframe wrapper & YouTube CSS)
-import { YoutubePlayer } from "@playerkit/react";
-// 3. MP4 Player (bundles only MP4 engine & MP4 CSS)
-import { Mp4Player } from "@playerkit/react";
-```
+Use a format-specific component to bypass detection.
 
 #### `<HlsPlayer>`
 
@@ -122,21 +100,23 @@ import { HlsPlayer } from "@playerkit/react";
 
 `YoutubePlayer` is a first-class exported component for YouTube content. It accepts a full YouTube URL **or** a bare video ID.
 
-````tsx
-import { YoutubePlayer } from "@playerkit/react";
+```tsx
+import { YoutubePlayer, preloadYouTubeApi } from "@playerkit/react";
 
-// Full URL
-<YoutubePlayer
-  src="https://www.youtube.com/watch?v=dQw4w9WgXcQ"
-  style={{ width: "100%", maxWidth: 900 }}
-/>
+// Optional, in a browser event handler before opening the video
+preloadYouTubeApi();
+<YoutubePlayer src="dQw4w9WgXcQ" />;
+```
 
-// Bare video ID
-<YoutubePlayer
-  src="dQw4w9WgXcQ"
-  autoPlay
-  muted
-/>
+Call `preloadYouTubeApi()` in the browser before mounting the player to start loading the YouTube IFrame API early. Both `@playerkit/react` and `@playerkit/core` export this optional helper.
+
+#### `<Mp4Player>`
+
+```tsx
+import { Mp4Player } from "@playerkit/react";
+
+<Mp4Player src="https://example.com/video.mp4" />;
+```
 
 ---
 
@@ -144,14 +124,14 @@ import { YoutubePlayer } from "@playerkit/react";
 
 `@playerkit/ui` ships **four separate CSS files** so each player bundle only pulls in what it needs:
 
-| File | Contents | Auto-imported by |
-| ---- | -------- | ---------------- |
-| `@playerkit/ui/styles/common.css` | Shared controls, progress bar, overlays | `<HlsPlayer>`, `<YoutubePlayer>`, `<Mp4Player>`, `<Player>` |
-| `@playerkit/ui/styles/hls.css` | Native HLS `<video>` element overrides | `<HlsPlayer>`, `<Player>` (when HLS) |
-| `@playerkit/ui/styles/youtube.css` | YouTube iframe scaling & poster handling | `<YoutubePlayer>`, `<Player>` (when YouTube) |
-| `@playerkit/ui/styles/mp4.css` | Progressive MP4 `<video>` element overrides | `<Mp4Player>`, `<Player>` (when MP4) |
+| File                               | Contents                                    | Auto-imported by                                            |
+| ---------------------------------- | ------------------------------------------- | ----------------------------------------------------------- |
+| `@playerkit/ui/styles/common.css`  | Shared controls, progress bar, overlays     | `<HlsPlayer>`, `<YoutubePlayer>`, `<Mp4Player>`, `<Player>` |
+| `@playerkit/ui/styles/hls.css`     | Native HLS `<video>` element overrides      | `<HlsPlayer>`, `<Player>` (when HLS)                        |
+| `@playerkit/ui/styles/youtube.css` | YouTube iframe scaling & poster handling    | `<YoutubePlayer>`, `<Player>` (when YouTube)                |
+| `@playerkit/ui/styles/mp4.css`     | Progressive MP4 `<video>` element overrides | `<Mp4Player>`, `<Player>` (when MP4)                        |
 
-`<HlsPlayer>` auto-imports `common.css` + `hls.css`. `<YoutubePlayer>` auto-imports `common.css` + `youtube.css`. `<Mp4Player>` auto-imports `common.css` + `mp4.css`. The orchestrator `<Player>` lazy-loads whichever set is needed based on the detected or forced format.
+The React components import the shared styles and their format-specific styles automatically.
 
 If your project requires manual CSS importing (such as when building a completely headless custom player using our hooks), you can import the stylesheet segments individually:
 
@@ -167,7 +147,7 @@ import "@playerkit/ui/styles/youtube.css";
 
 // Styles specific to the progressive video element (MP4 Player)
 import "@playerkit/ui/styles/mp4.css";
-````
+```
 
 Alternatively, you can import the full, backwards-compatible monolithic bundle:
 
@@ -179,38 +159,39 @@ import "@playerkit/ui/styles";
 
 ## Props Reference
 
-The orchestrator `<Player>` (also exported as `<Player>`) accepts all props listed below. Format-specific props like `tokenFetcher` and `live` only apply to HLS streams, while standard attributes apply to both formats.
+HLS and YouTube support the `live` options. HLS and MP4 support `tokenFetcher` and `tokenRefresher`.
 
 ### Player Props
 
-| Prop            | Type                          | Default                              | Description                                                               |
-| --------------- | ----------------------------- | ------------------------------------ | ------------------------------------------------------------------------- |
-| `src`           | `string`                      | —                                    | Source URL (HLS stream `.m3u8`, YouTube URL/ID, or progressive MP4)       |
-| `type`          | `"hls" \| "youtube" \| "mp4"` | —                                    | Force a specific playback format instead of auto-detecting from the `src` |
-| `autoPlay`      | `boolean`                     | `false`                              | Start playing as soon as possible                                         |
-| `muted`         | `boolean`                     | `false`                              | Begin muted (required for autoplay in most browsers)                      |
-| `controls`      | `boolean`                     | `true`                               | Show the built-in control bar                                             |
-| `poster`        | `string`                      | —                                    | Thumbnail URL shown before playback begins (HLS/MP4 only)                 |
-| `theme`         | `string`                      | `"default"`                          | Theme name                                                                |
-| `seekStep`      | `number`                      | `10`                                 | Keyboard / tap seek amount in seconds                                     |
-| `playbackRates` | `number[]`                    | `[0.25, 0.5, 0.75, 1, 1.25, 1.5, 2]` | Available speed options shown in settings                                 |
-| `keyboard`      | `boolean`                     | `true`                               | Enable keyboard shortcuts                                                 |
-| `tokenFetcher` | `TokenFetcher` | — | Async function to resolve secure stream URLs initially |
-| `tokenRefresher` | `TokenRefresher` | — | Async function to resolve secure stream URLs for background refreshes |
-| `live` | `LiveOptions` | `{}` | Live stream engine settings (see below) |
-| `customization` | `PlayerCustomization` | `{}` | Hide/show UI elements |
-| `themeOverrides` | `Record<string, string>` | `{}` | CSS variable overrides (branding) |
-| `style` | `CSSProperties` | — | Inline styles on the root element |
-| `className` | `string` | — | CSS class on the root element |
-| `onPlayerReady` | `(player: PlayerControls) => void` | — | Called when player instance is ready |
-| `disableDevOptions` | `boolean` | `false` | Enable active protection to block DevTools, context menus, drag-and-drop, and hotkeys. Auto-resumes on close. |
+| Prop                | Type                               | Default                              | Description                                                                                                   |
+| ------------------- | ---------------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
+| `src`               | `string`                           | —                                    | Source URL (HLS stream `.m3u8`, YouTube URL/ID, or progressive MP4)                                           |
+| `type`              | `"hls" \| "youtube" \| "mp4"`      | —                                    | Fallback when the source format is unknown                                                                    |
+| `logLevel`          | `LogLevel`                         | `"none"`                             | Shared logging level. Accepts `debug`, `info`, `warn`, `error`, or `none`.                                    |
+| `autoPlay`          | `boolean`                          | `false`                              | Start playing as soon as possible                                                                             |
+| `muted`             | `boolean`                          | `false`                              | Begin muted (required for autoplay in most browsers)                                                          |
+| `controls`          | `boolean`                          | `true`                               | Show the built-in control bar                                                                                 |
+| `poster`            | `string`                           | —                                    | Thumbnail URL shown before playback begins (HLS/MP4 only)                                                     |
+| `theme`             | `string`                           | `"default"`                          | Theme name                                                                                                    |
+| `seekStep`          | `number`                           | `10`                                 | Keyboard / tap seek amount in seconds                                                                         |
+| `playbackRates`     | `number[]`                         | `[0.25, 0.5, 0.75, 1, 1.25, 1.5, 2]` | Available speed options shown in settings                                                                     |
+| `keyboard`          | `boolean`                          | `true`                               | Enable keyboard shortcuts                                                                                     |
+| `tokenFetcher`      | `TokenFetcher`                     | —                                    | Async function to resolve secure stream URLs initially                                                        |
+| `tokenRefresher`    | `TokenRefresher`                   | —                                    | Async function to resolve secure stream URLs for background refreshes                                         |
+| `live`              | `LiveConfig`                       | `{}`                                 | Live stream engine settings (see below)                                                                       |
+| `customization`     | `PlayerCustomization`              | `{}`                                 | Hide/show UI elements                                                                                         |
+| `themeOverrides`    | `Record<string, string>`           | `{}`                                 | CSS variable overrides (branding)                                                                             |
+| `style`             | `CSSProperties`                    | —                                    | Inline styles on the root element                                                                             |
+| `className`         | `string`                           | —                                    | CSS class on the root element                                                                                 |
+| `onPlayerReady`     | `(player: PlayerControls) => void` | —                                    | Called when player instance is ready                                                                          |
+| `disableDevOptions` | `boolean`                          | `false`                              | Enable active protection to block DevTools, context menus, drag-and-drop, and hotkeys. Auto-resumes on close. |
 
 ---
 
 ### `live` options
 
 ```ts
-type LiveOptions = {
+type LiveConfig = {
   syncDuration?: number; // Seconds behind live edge before "Go Live" shows (default: 5)
   lowLatency?: boolean; // Enable hls.js Low-Latency HLS mode (default: false)
   dvr?: boolean; // Force-enable/disable seekable DVR mode (optional; YouTube Live auto-probes if omitted)
@@ -304,29 +285,13 @@ function CourseVideo({ videoId }: { videoId: string }) {
 
 ---
 
-## Enterprise-Grade Security (Secure Dev Shield)
+## Browser interaction restrictions
 
-Enable strict protection for intellectual property and broadcast streams via the `disableDevOptions` prop:
+Set `disableDevOptions` to block the context menu, dragging, and selected keyboard shortcuts inside the player. Playback may pause when developer tools are detected. These browser controls cannot prevent network capture or enforce access to a stream.
 
 ```tsx
-<HlsPlayer
-  src="https://example.com/secure-stream.m3u8"
-  disableDevOptions={true}
-/>
+<HlsPlayer src="https://example.com/stream.m3u8" disableDevOptions />
 ```
-
-### Protection Shield Measures:
-
-1. **Right-Click Block**: Disables standard browser context menu inside the player container.
-2. **Asset Drag Prevention**: Drops all `dragstart` events to prevent isolating posters or streams.
-3. **Inspector Hotkey Shield**: Cancels F12, Inspect, Element Pickers, Source Views, and Save hotkeys (`F12`, `Cmd+Opt+I`, `Ctrl+Shift+J`, `Cmd+S`, etc.).
-4. **CSS Protection Overrides**: Injects dynamic selectors (`user-select: none`, `pointer-events: none` on the raw video element) to prevent text selection and direct network capture.
-5. **Active Checking Loops**:
-   - **Horizontal Resize Check**: Detects docked developer consoles (left/right) when the difference is greater than `250px`.
-   - **Debugger Timing Loop**: Periodically triggers background breakpoint timing checks. Halting execution for `>200ms` instantly registers a lock state.
-6. **Actions & Auto-Recovery**:
-   - **Lock Screen**: The video pauses, and a frosted glassmorphic overlay locks the screen with the alert `"SECURITY LOCK ACTIVE: Developer Tools Detected"`.
-   - **Automatic Resume**: When developer tools are **closed**, the engine instantly lifts the lock overlay and **resumes video streaming** (`play()`) automatically.
 
 ---
 
@@ -359,7 +324,7 @@ For a custom UI, you can skip the default player component wrappers and use our 
 import { useHlsPlayer } from "@playerkit/react";
 
 function CustomHlsPlayer() {
-  const { rootRef, videoRef, player, state, error } = useHlsPlayer({
+  const { rootRef, videoRef, player, state } = useHlsPlayer({
     src: "https://example.com/stream.m3u8",
     autoPlay: true,
   });
@@ -375,7 +340,7 @@ function CustomHlsPlayer() {
           <button onClick={() => player?.seekToLive()}>⚡ Go Live</button>
         )}
         <span>Speed: {state?.playbackRate}×</span>
-        {error && <p>Error: {error.message}</p>}
+        {state?.error && <p>Error: {state.error.message}</p>}
       </div>
     </div>
   );
@@ -423,7 +388,7 @@ function CustomYoutubePlayer() {
 import { useMp4Player } from "@playerkit/react";
 
 function CustomMp4Player() {
-  const { rootRef, videoRef, player, state, error } = useMp4Player({
+  const { rootRef, videoRef, player, state } = useMp4Player({
     src: "https://example.com/video.mp4",
     autoPlay: true,
   });
@@ -436,7 +401,7 @@ function CustomMp4Player() {
           {state?.isPlaying ? "Pause" : "Play"}
         </button>
         <span>Speed: {state?.playbackRate}×</span>
-        {error && <p>Error: {error.message}</p>}
+        {state?.error && <p>Error: {state.error.message}</p>}
       </div>
     </div>
   );
@@ -494,7 +459,7 @@ unsub();
 
 ## Error Handling
 
-Errors surface via the `error` state field and the `"error"` event. Each error has a `category`:
+React hooks expose `state?.error`. The Core HLS player also emits an `"error"` event. When available, `error.category` identifies the cause.
 
 | Category  | Meaning                     |
 | --------- | --------------------------- |
@@ -505,19 +470,21 @@ Errors surface via the `error` state field and the `"error"` event. Each error h
 | `media`   | Browser can't decode format |
 | `unknown` | Unclassified hls.js error   |
 
+With React, render the error from the hook state so the message clears when playback recovers.
+
 ```tsx
-<HlsPlayer
-  src="..."
-  onPlayerReady={(player) => {
-    player.on("error", (err) => {
-      if (err.category === "auth") {
-        redirectToLogin();
-      } else {
-        showToast(`Playback error: ${err.message}`);
-      }
-    });
-  }}
-/>
+import { useHlsPlayer } from "@playerkit/react";
+
+function Video({ src }: { src: string }) {
+  const { videoRef, state } = useHlsPlayer({ src });
+
+  return (
+    <>
+      <video ref={videoRef} controls />
+      {state?.error && <p role="alert">{state.error.message}</p>}
+    </>
+  );
+}
 ```
 
 ---
@@ -535,105 +502,31 @@ Errors surface via the `error` state field and the `"error"` event. Each error h
 
 ---
 
-## Architecture
-
-The `@playerkit/core` engine is composed of **8 specialized managers**:
-
-| Manager             | Responsibility                                                              |
-| ------------------- | --------------------------------------------------------------------------- |
-| `HlsManager`        | hls.js lifecycle, quality levels, error recovery                            |
-| `LiveManager`       | Live detection, DVR window, pause polling, speed-reset                      |
-| `ErrorManager`      | Error creation, HTTP classification, state + event emit                     |
-| `AuthManager`       | Token fetch, refresh before expiry, XHR header injection                    |
-| `NetworkManager`    | Online/offline events, auto-retry on reconnect                              |
-| `FullscreenManager` | Fullscreen API, cross-browser                                               |
-| `KeyboardManager`   | Keyboard shortcut bindings                                                  |
-| `SecurityManager`   | Active protection traps, F12 hotkey shields, context menus, and auto-resume |
-
-Key principles:
-
-- **Single source of truth** — `LiveManager.evaluate()` is the only writer of `isAtLiveEdge` and `liveLatency`
-- **Segment spike dampening** — 3 consecutive high-latency readings required before entering DVR mode (prevents segment boundary oscillation)
-- **Centralized errors** — `ErrorManager` owns all error construction, classification, and emission
-- **Atomic state writes** — `timeupdate` merges all fields into one `patchState()` call, no double React renders
-- **Auto speed-reset** — player auto-resets `playbackRate → 1×` when catching live edge at elevated speed
-
----
-
 ## Development
 
+Use pnpm 10.28.0 from the repository root.
+
 ```bash
-# Install all workspace dependencies
 pnpm install
+pnpm --filter "@playerkit/*" build
 
-# Start the interactive playground
-pnpm dev        # → http://localhost:5173
-
-# Build all packages
-pnpm build
-
-# Type-check only
-pnpm typecheck
+# Run either app, or use pnpm dev to start the whole workspace
+pnpm --filter playground dev
+pnpm --filter docs dev
 ```
 
-### Playground (`apps/playground/`)
+Run `pnpm build` to build the full workspace and `pnpm lint` to run the app linters and package TypeScript checks.
 
-The playground is a fully-featured interactive sandbox for testing the player with different streams and configurations in real time.
+## Repository guide
 
-The playground's `Source` type includes a `category` field for explicit stream classification:
-
-```ts
-type Source = {
-  label: string;
-  src: string;
-  category: "youtube" | "hls-live" | "hls-vod" | "error";
-};
-```
-
-This lets the playground group and filter its built-in stream library by format and behaviour (live, VOD, or intentionally broken error-case streams).
-
----
-
-## Monorepo Structure
-
-```
-hls-player/
-├── apps/
-│   ├── playground/          # Vite + React interactive dev sandbox
-│   └── docs/                # Per-package documentation
-│       ├── core/
-│       ├── react/
-│       └── ui/
-│
-└── packages/
-    ├── core/                # Framework-agnostic engine
-    │   └── src/
-    │       ├── core/        # Player, Store, EventEmitter, HLS wrapper
-    │       ├── managers/    # 8 manager classes
-    │       ├── types/       # TypeScript types
-    │       └── utils/       # Helpers (clamp, getLiveEdge, etc.)
-    │
-    ├── react/               # React layer
-    │   └── src/
-    │       ├── components/  # HlsPlayer, YoutubePlayer, Player components
-    │       ├── hooks/       # useHlsPlayer, useYoutubePlayer, usePlayerState
-    │       └── utils/
-    │
-    └── ui/                  # UI + styles
-        └── src/
-            ├── components/  # Controls, Settings, Live badge, etc.
-            ├── themes/      # CSS variable themes
-            └── icons/
-```
-
----
-
-## Changelog
-
-See [CHANGELOG.md](./CHANGELOG.md) for a full history of changes per version.
-
----
+| Directory                                  | Contents                                                                      |
+| ------------------------------------------ | ----------------------------------------------------------------------------- |
+| [apps/playground](./apps/playground)       | Vite sandbox for testing streams and player options                           |
+| [apps/docs](./apps/docs)                   | Next.js documentation site and [release notes](./apps/docs/content/changelog) |
+| [packages/core/src](./packages/core/src)   | HLS, MP4, and YouTube engines, shared services, and types                     |
+| [packages/react/src](./packages/react/src) | React components, hooks, and source detection                                 |
+| [packages/ui/src](./packages/ui/src)       | Controls, themes, icons, and styles                                           |
 
 ## License
 
-MIT
+The three PlayerKit packages use the MIT license.

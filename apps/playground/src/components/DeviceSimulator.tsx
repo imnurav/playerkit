@@ -1,4 +1,5 @@
 import { buildKgsTokenFetcher, buildKgsTokenRefresher } from "../lib/kgsAuth";
+import defaultPoster from "../assets/playerkit-poster.svg?no-inline";
 import { Player } from "@playerkit/react";
 import type { DeviceSimulatorProps } from "../types";
 import React, {
@@ -242,10 +243,7 @@ export const DeviceSimulator: React.FC<DeviceSimulatorProps> = React.memo(
               src={useTokenAuth && videoId ? "" : src}
               tokenFetcher={kgsTokenFetcher}
               tokenRefresher={kgsTokenRefresher}
-              poster={
-                poster ||
-                "https://assets.khanglobalstudies.com/x/Images/logos/logo.avif?w=256&d=www.khanglobalstudies.com&q=100"
-              }
+              poster={poster.trim() || defaultPoster}
               autoPlay={autoPlay}
               muted={muted}
               live={{

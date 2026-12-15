@@ -116,14 +116,18 @@ The real-time developer HUD displays every field from the player's `PlayerSnapsh
 
 ## Player URL Parameters
 
-When rendering via iframe (`player.html`), all configuration is passed as URL query parameters:
+By default, click **Play** once. Subsequent videos and device previews start automatically until you reset or reload the playground. Set `autoPlay=true` to start immediately or `autoPlay=false` to require a click for each preview. Copied links preserve explicit settings and omit the temporary playback state.
+
+For YouTube previews, the playground loads the YouTube API and prepares a paused iframe behind the poster before the first click. HLS and MP4 wait for Play before loading the source.
+
+The standalone player (`player.html`) accepts these URL parameters.
 
 | Parameter                 | Type                                 | Default    | Example             |
 | ------------------------- | ------------------------------------ | ---------- | ------------------- |
 | `src`                     | string (URL-encoded)                 | —          | `https%3A%2F%2F...` |
 | `accentColor`             | hex color                            | `#2e3192`  | `%232e3192`         |
 | `lowLatency`              | `true` / `false`                     | `true`     | `true`              |
-| `autoPlay`                | `true` / `false`                     | `true`     | `true`              |
+| `autoPlay`                | `true` / `false`                     | `false`    | `true`              |
 | `muted`                   | `true` / `false`                     | `false`    | `false`             |
 | `customRates`             | `true` / `false`                     | `false`    | `false`             |
 | `disableDevOptions`       | `true` / `false`                     | `false`    | `false`             |
